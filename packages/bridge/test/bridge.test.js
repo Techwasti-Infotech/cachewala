@@ -1,7 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Duplex, PassThrough } from 'node:stream';
-import { encodeRespCommand, RespDecoder, parseRedisInfo } from '../src/protocols/resp.js';
+import {
+  encodeRespCommand,
+  RespDecoder,
+  parseRedisInfo,
+  parseCommandStats
+} from '../src/protocols/resp.js';
 import { parseMemcachedStats, parseMemcachedDump } from '../src/protocols/memcached.js';
 import { createBridgeServer } from '../src/server.js';
 
@@ -120,6 +125,13 @@ test('parseRedisInfo and Memcached parsers extract key metrics', () => {
   const info = parseRedisInfo('# Server\r\nredis_version:7.2.4\r\nused_memory:2048\r\n');
   assert.equal(info.redis_version, '7.2.4');
   assert.equal(info.used_memory, '2048');
+
+  const cmdStats = parseCommandStats(
+    '# Commandstats\r\ncmdstat_get:calls=120,usec=480,usec_per_call=4.00\r\ncmdstat_set:calls=35,usec=210,usec_per_call=6.00\r\n'
+  );
+  assert.equal(cmdStats.length, 2);
+  assert.equal(cmdStats[0].command, 'GET');
+  assert.equal(cmdStats[0].calls, 120);
 
   const mcStats = parseMemcachedStats('STAT version 1.6.22\r\nSTAT get_hits 150\r\nEND\r\n');
   assert.equal(mcStats.version, '1.6.22');

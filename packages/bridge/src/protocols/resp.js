@@ -123,6 +123,34 @@ export function parseRedisInfo(rawInfo) {
 }
 
 /**
+ * Parse Redis `INFO commandstats` lines (`cmdstat_get:calls=10,usec=25,usec_per_call=2.50`).
+ * @param {string} raw
+ */
+export function parseCommandStats(raw) {
+  if (!raw) return [];
+  const rows = [];
+  for (const rawLine of raw.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line.startsWith('cmdstat_')) continue;
+    const colon = line.indexOf(':');
+    if (colon === -1) continue;
+    const command = line.slice('cmdstat_'.length, colon).toUpperCase();
+    const fields = {};
+    for (const part of line.slice(colon + 1).split(',')) {
+      const [k, v] = part.split('=');
+      if (k && v !== undefined) fields[k] = Number(v);
+    }
+    rows.push({
+      command,
+      calls: fields.calls || 0,
+      usec: fields.usec || 0,
+      usecPerCall: fields.usec_per_call || 0
+    });
+  }
+  return rows.sort((a, b) => b.calls - a.calls).slice(0, 20);
+}
+
+/**
  * Lightweight RESP2 TCP/TLS client for Redis, AWS ElastiCache, Valkey, Dragonfly, Memorystore, Azure Redis.
  */
 export class RespClient {
@@ -271,11 +299,13 @@ export class RespClient {
   }
 
   async getStats(providerName = 'Redis') {
-    const [rawInfo, dbSize] = await Promise.all([
+    const [rawInfo, dbSize, rawCmdStats] = await Promise.all([
       this.command(['INFO']),
-      this.command(['DBSIZE']).catch(() => null)
+      this.command(['DBSIZE']).catch(() => null),
+      this.command(['INFO', 'commandstats']).catch(() => '')
     ]);
     const info = parseRedisInfo(String(rawInfo || ''));
+    const commandStats = parseCommandStats(String(rawCmdStats || ''));
     const hits = Number(info.keyspace_hits || 0);
     const misses = Number(info.keyspace_misses || 0);
     const totalLookups = hits + misses;
@@ -307,6 +337,7 @@ export class RespClient {
       totalKeys,
       evictedKeys: info.evicted_keys ? Number(info.evicted_keys) : undefined,
       expiredKeys: info.expired_keys ? Number(info.expired_keys) : undefined,
+      commandStats,
       rawInfo: info
     };
   }
