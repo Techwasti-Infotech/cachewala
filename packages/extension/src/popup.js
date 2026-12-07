@@ -3,8 +3,13 @@ import { createCacheAdapter } from './adapters/index.js';
 import { loadState, saveState } from './storage.js';
 
 const root = document.getElementById('popup-root');
-let state = await loadState();
-document.documentElement.dataset.theme = state.theme || 'dark';
+let state;
+
+async function init() {
+  state = await loadState();
+  document.documentElement.dataset.theme = state.theme || 'dark';
+  await renderPopup();
+}
 
 function withBridgeDefaults(conn) {
   return {
@@ -149,4 +154,4 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
-renderPopup();
+init();

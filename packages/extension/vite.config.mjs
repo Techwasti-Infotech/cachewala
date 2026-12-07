@@ -1,11 +1,11 @@
-import { defineConfig } from 'vite';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-export default defineConfig({
+export default {
   root: __dirname,
+  base: './',
   publicDir: 'public',
   resolve: {
     alias: {
@@ -13,6 +13,7 @@ export default defineConfig({
     }
   },
   build: {
+    target: 'chrome114',
     outDir: 'dist',
     emptyOutDir: true,
     rollupOptions: {
@@ -29,4 +30,4 @@ export default defineConfig({
       }
     }
   }
-});
+};

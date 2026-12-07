@@ -15,8 +15,12 @@ import { loadState, saveState, stripSecretsForExport } from './storage.js';
 const root = document.getElementById('app-root');
 const isSidePanel = new URLSearchParams(location.search).get('mode') === 'sidepanel';
 
-let state = await loadState();
-document.documentElement.dataset.theme = state.theme || 'dark';
+let state = {
+  theme: 'dark',
+  activeConnectionId: 'demo-sandbox',
+  bridgeDefaults: { url: 'http://127.0.0.1:4777', token: '' },
+  connections: []
+};
 
 /** @type {Map<string, any>} */
 const adapterCache = new Map();
@@ -1271,7 +1275,13 @@ function bindEvents() {
     }
     ui.modal = null;
     await saveState(state);
-    await refreshAll();
+    await async function init() {
+  state = await loadState();
+  document.documentElement.dataset.theme = state.theme || 'dark';
+  await refreshAll();
+}
+
+init();
   });
 
   document.getElementById('conn-form')?.addEventListener('submit', async (e) => {
@@ -1344,4 +1354,10 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
-refreshAll();
+async function init() {
+  state = await loadState();
+  document.documentElement.dataset.theme = state.theme || 'dark';
+  await refreshAll();
+}
+
+init();
