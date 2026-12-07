@@ -1697,7 +1697,16 @@ document.addEventListener('keydown', (e) => {
 async function init() {
   state = await loadState();
   document.documentElement.dataset.theme = state.theme || 'dark';
+  const params = new URLSearchParams(location.search);
+  const initialTab = params.get('tab');
+  if (initialTab && ['explorer', 'monitor', 'cli', 'setup'].includes(initialTab)) {
+    ui.tab = initialTab;
+  }
   await refreshAll();
+  const initialKey = params.get('key');
+  if (initialKey) {
+    await openKeyDetail(initialKey);
+  }
 }
 
 init();
