@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Provider Setup Guides — CacheWala Docs</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="./index.html">
+          <span class="brand-mark">⚡</span>
+          <span>CacheWala Docs</span>
+        </a>
+        <nav class="nav">
+          <a href="./index.html">Overview</a>
+          <a class="active" href="./providers.html">Providers</a>
+          <a href="./architecture.html">Architecture</a>
+          <a href="./bridge.html">Bridge CLI</a>
+          <a href="https://github.com/Techwasti-Infotech/cachewala" target="_blank" rel="noopener">GitHub ↗</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="hero">
+        <h1>Provider Setup Guides</h1>
+        <p>Step-by-step connection instructions for every supported cache engine and cloud service.</p>
+      </section>
+
+      <section class="section">
+        <h2>1. Local or Docker Redis / Valkey / DragonflyDB</h2>
+        <pre><code>docker run -d --name redis-dev -p 6379:6379 redis:7-alpine
+# or Valkey:
+docker run -d --name valkey-dev -p 6379:6379 valkey/valkey:8-alpine
+# or DragonflyDB:
+docker run -d --name dragonfly-dev -p 6379:6379 docker.dragonflydb.io/dragonflydb/dragonfly</code></pre>
+        <p>Start the bridge via <code>npm run bridge</code>, paste the printed token into <strong>Bridge &amp; Providers</strong>, and connect to <code>127.0.0.1:6379</code>.</p>
+      </section>
+
+      <section class="section">
+        <h2>2. AWS ElastiCache (Redis OSS / Valkey / Memcached)</h2>
+        <p>ElastiCache clusters normally live inside private VPC subnets. Open a local port-forward tunnel and point CacheWala to <code>127.0.0.1</code>:</p>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Option A: SSH Bastion</h3>
+            <pre><code>ssh -N -L 6379:&lt;ELASTICACHE_ENDPOINT&gt;:6379 ec2-user@&lt;BASTION_IP&gt;</code></pre>
+          </div>
+          <div class="card">
+            <h3>Option B: AWS SSM (Keyless)</h3>
+            <pre><code>aws ssm start-session \
+  --target &lt;BASTION_INSTANCE_ID&gt; \
+  --document-name AWS-StartPortForwardingSessionToRemoteHost \
+  --parameters host="&lt;ELASTICACHE_ENDPOINT&gt;",portNumber="6379",localPortNumber="6379"</code></pre>
+          </div>
+        </div>
+        <p style="margin-top:12px">Enable <strong>Use TLS</strong> if in-transit encryption is enabled, and toggle <strong>Read-Only Safe Mode</strong> for production clusters.</p>
+      </section>
+
+      <section class="section">
+        <h2>3. Upstash Redis / Vercel KV (Direct HTTPS — No Bridge)</h2>
+        <p>Click <strong>+ New → Upstash Redis / Vercel KV</strong> and enter your <code>UPSTASH_REDIS_REST_URL</code> (or <code>KV_REST_API_URL</code>) and bearer token. Chrome connects directly over HTTPS.</p>
+      </section>
+
+      <section class="section">
+        <h2>4. Cloudflare Workers KV (Direct HTTPS — No Bridge)</h2>
+        <p>Create a Cloudflare API Token with <em>Workers KV Storage: Edit</em> (or <em>Read</em>), then provide your <strong>Account ID</strong>, <strong>Namespace ID</strong>, and <strong>API Token</strong>.</p>
+      </section>
+
+      <section class="section">
+        <h2>5. Memcached</h2>
+        <pre><code>docker run -d --name memcached-dev -p 11211:11211 memcached:1.6-alpine</code></pre>
+        <p>Connect via <code>@cachewala/bridge</code> on port <code>11211</code>. CacheWala inspects keys via <code>stats items</code> + <code>stats cachedump</code> and manages entries using the ASCII protocol.</p>
+      </section>
+
+      <section class="section">
+        <h2>6. GCP Memorystore &amp; Azure Cache for Redis</h2>
+        <pre><code># GCP Memorystore via Cloud IAP tunnel:
+gcloud compute ssh &lt;BASTION_VM&gt; --tunnel-through-iap -- -N -L 6379:&lt;MEMORYSTORE_IP&gt;:6379</code></pre>
+        <p>For <strong>Azure Cache for Redis</strong>, use port <code>6380</code> with <strong>Use TLS</strong> enabled and your Azure Access Key as the password.</p>
+      </section>
+
+      <footer class="footer">
+        <span>CacheWala · Apache License 2.0</span>
+        <a href="./index.html">← Back to Overview</a>
+      </footer>
+    </main>
+  </body>
+</html>

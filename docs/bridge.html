@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bridge CLI Reference — CacheWala Docs</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="./index.html">
+          <span class="brand-mark">⚡</span>
+          <span>CacheWala Docs</span>
+        </a>
+        <nav class="nav">
+          <a href="./index.html">Overview</a>
+          <a href="./providers.html">Providers</a>
+          <a href="./architecture.html">Architecture</a>
+          <a class="active" href="./bridge.html">Bridge CLI</a>
+          <a href="https://github.com/Techwasti-Infotech/cachewala" target="_blank" rel="noopener">GitHub ↗</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="hero">
+        <h1>Local Bridge CLI &amp; API Reference</h1>
+        <p><code>@cachewala/bridge</code> is a lightweight Node.js (&ge; 20) bridge for RESP2/TLS and Memcached.</p>
+      </section>
+
+      <section class="section">
+        <h2>CLI Options</h2>
+        <pre><code>npm run bridge
+# or:
+node packages/bridge/src/cli.js --port 4777 --host 127.0.0.1</code></pre>
+        <table>
+          <thead>
+            <tr>
+              <th>Flag</th>
+              <th>Default</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>-p, --port &lt;number&gt;</code></td>
+              <td><code>4777</code></td>
+              <td>HTTP port for extension communication</td>
+            </tr>
+            <tr>
+              <td><code>-H, --host &lt;addr&gt;</code></td>
+              <td><code>127.0.0.1</code></td>
+              <td>Bind address</td>
+            </tr>
+            <tr>
+              <td><code>-t, --token &lt;secret&gt;</code></td>
+              <td>Random 36-char hex</td>
+              <td>Static auth token (also reads <code>CACHEWALA_BRIDGE_TOKEN</code>)</td>
+            </tr>
+            <tr>
+              <td><code>--no-auth</code></td>
+              <td><code>false</code></td>
+              <td>Disable bearer token check (throwaway local dev only)</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="section">
+        <h2>HTTP Endpoints</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>Path</th>
+              <th>Purpose</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>GET</code></td><td><code>/health</code></td><td>Unauthenticated liveness check</td></tr>
+            <tr><td><code>GET</code></td><td><code>/api/monitor/events</code></td><td>Recent commands observed by the bridge</td></tr>
+            <tr><td><code>POST</code></td><td><code>/api/ping</code></td><td>Ping cache server and measure latency</td></tr>
+            <tr><td><code>POST</code></td><td><code>/api/stats</code></td><td>Normalized telemetry + <code>INFO commandstats</code></td></tr>
+            <tr><td><code>POST</code></td><td><code>/api/keys/scan</code></td><td>Non-blocking cursor <code>SCAN</code></td></tr>
+            <tr><td><code>POST</code></td><td><code>/api/keys/get</code></td><td>Key type, TTL, memory usage, and structured value</td></tr>
+            <tr><td><code>POST</code></td><td><code>/api/keys/set</code></td><td>Create or update key (enforces Read-Only guard)</td></tr>
+            <tr><td><code>POST</code></td><td><code>/api/keys/delete</code></td><td>Delete key (enforces Read-Only guard)</td></tr>
+            <tr><td><code>POST</code></td><td><code>/api/keys/ttl</code></td><td>Update or persist key TTL</td></tr>
+            <tr><td><code>POST</code></td><td><code>/api/slowlog</code></td><td>Fetch <code>SLOWLOG GET</code> entries</td></tr>
+            <tr><td><code>POST</code></td><td><code>/api/command</code></td><td>Execute CLI command with safety guards</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <footer class="footer">
+        <span>CacheWala · Apache License 2.0</span>
+        <a href="./index.html">← Back to Overview</a>
+      </footer>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Architecture &amp; Security — CacheWala Docs</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="./index.html">
+          <span class="brand-mark">⚡</span>
+          <span>CacheWala Docs</span>
+        </a>
+        <nav class="nav">
+          <a href="./index.html">Overview</a>
+          <a href="./providers.html">Providers</a>
+          <a class="active" href="./architecture.html">Architecture</a>
+          <a href="./bridge.html">Bridge CLI</a>
+          <a href="https://github.com/Techwasti-Infotech/cachewala" target="_blank" rel="noopener">GitHub ↗</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="hero">
+        <h1>Architecture &amp; Security Model</h1>
+        <p>How CacheWala pairs a Chrome Manifest V3 extension with a zero-dependency local bridge.</p>
+      </section>
+
+      <section class="section">
+        <h2>Monorepo Packages</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Package</th>
+              <th>Purpose</th>
+              <th>External Runtime Deps</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>@cachewala/core</code></td>
+              <td>Provider catalog, key tree builder, formatters, keyspace analytics, CLI safety guards</td>
+              <td>0</td>
+            </tr>
+            <tr>
+              <td><code>@cachewala/bridge</code></td>
+              <td>Local HTTP-to-RESP2/TLS &amp; Memcached ASCII bridge with token auth</td>
+              <td>0</td>
+            </tr>
+            <tr>
+              <td><code>@cachewala/extension</code></td>
+              <td>Chrome MV3 popup, side panel, explorer, monitor, console, and browser adapters</td>
+              <td>Vite (build-time only)</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="section">
+        <h2>Security Guardrails</h2>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Local-First Secrets</h3>
+            <p>Credentials are saved in <code>chrome.storage.local</code> and never sent to any external CacheWala service. Exporting connections automatically strips secrets.</p>
+          </div>
+          <div class="card">
+            <h3>Bridge Token &amp; CORS Isolation</h3>
+            <p>The local bridge binds to <code>127.0.0.1</code> and requires a startup bearer token on every <code>/api/*</code> call.</p>
+          </div>
+          <div class="card">
+            <h3>Read-Only Safe Mode</h3>
+            <p>Blocks mutating commands (<code>SET</code>, <code>DEL</code>, <code>EXPIRE</code>, <code>FLUSHDB</code>, <code>FLUSHALL</code>) in both the extension UI and the bridge.</p>
+          </div>
+          <div class="card">
+            <h3>Non-Blocking Key Discovery</h3>
+            <p>Always uses cursor-based <code>SCAN</code> with explicit <code>COUNT</code> limits instead of blocking <code>KEYS *</code>.</p>
+          </div>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <span>CacheWala · Apache License 2.0</span>
+        <a href="./index.html">← Back to Overview</a>
+      </footer>
+    </main>
+  </body>
+</html>

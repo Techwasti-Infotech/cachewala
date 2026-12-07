@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CacheWala — Universal Cache Explorer & Monitor Docs</title>
+    <meta
+      name="description"
+      content="Open-source Apache-2.0 Chrome Extension and zero-dependency local bridge to explore, manage, and monitor Redis, AWS ElastiCache, Valkey, DragonflyDB, Upstash, Memcached, and Cloudflare KV."
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="./index.html">
+          <span class="brand-mark">⚡</span>
+          <span>CacheWala Docs</span>
+        </a>
+        <nav class="nav">
+          <a class="active" href="./index.html">Overview</a>
+          <a href="./providers.html">Providers</a>
+          <a href="./architecture.html">Architecture</a>
+          <a href="./bridge.html">Bridge CLI</a>
+          <a href="https://github.com/Techwasti-Infotech/cachewala" target="_blank" rel="noopener">GitHub ↗</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="hero">
+        <div class="badges">
+          <span class="badge">Apache License 2.0</span>
+          <span class="badge">Chrome Manifest V3</span>
+          <span class="badge">Zero-Dep Local Bridge</span>
+          <span class="badge">11 Cache Providers</span>
+        </div>
+        <h1>Explore, manage, and monitor every cache provider right inside Chrome.</h1>
+        <p>
+          CacheWala gives developers a fast Popup, Side Panel, and Full-Tab workbench for
+          <strong>Redis</strong>, <strong>AWS ElastiCache</strong>, <strong>Valkey</strong>,
+          <strong>DragonflyDB</strong>, <strong>Upstash / Vercel KV</strong>,
+          <strong>Memcached</strong>, <strong>Cloudflare Workers KV</strong>,
+          <strong>GCP Memorystore</strong>, <strong>Azure Redis</strong>, and
+          <strong>Web Storage</strong>.
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#quickstart">2-Minute Quick Start</a>
+          <a class="btn" href="./providers.html">Provider Setup Guides</a>
+          <a class="btn" href="https://github.com/Techwasti-Infotech/cachewala" target="_blank" rel="noopener">View Source on GitHub</a>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Why Developers Use CacheWala</h2>
+        <div class="grid-3">
+          <div class="card">
+            <h3>Namespace Tree & Multi-DB</h3>
+            <p>
+              Automatically groups keys by <code>:</code> delimiter with non-blocking cursor
+              <code>SCAN</code>, glob search, <code>db0</code>–<code>db15</code> switching, bulk TTL
+              updates, and JSON export.
+            </p>
+          </div>
+          <div class="card">
+            <h3>Smart Inspector & Watch 2s</h3>
+            <p>
+              Pretty-prints JSON strings, renders Hash/List/Set/ZSet tables, supports live
+              <strong>Watch 2s</strong> polling, <strong>Clone Key</strong>, TTL presets, and
+              <code>Copy CLI</code>.
+            </p>
+          </div>
+          <div class="card">
+            <h3>Keyspace Insights & Telemetry</h3>
+            <p>
+              Shows hit rate, ops/sec, memory bars, prefix memory/count breakdowns, TTL hygiene
+              (keys missing TTL), largest keys, <code>INFO commandstats</code>, and Slowlog.
+            </p>
+          </div>
+          <div class="card">
+            <h3>Production Safe Mode</h3>
+            <p>
+              Toggle per-connection <strong>Read-Only Safe Mode</strong> (🔒) to block accidental
+              writes, and get explicit confirmation prompts before destructive commands.
+            </p>
+          </div>
+          <div class="card">
+            <h3>Direct Edge REST + Bridge</h3>
+            <p>
+              Upstash, Vercel KV, Cloudflare KV, and Active Tab Web Storage connect directly from
+              Chrome. TCP/TLS engines connect securely via <code>@cachewala/bridge</code>.
+            </p>
+          </div>
+          <div class="card">
+            <h3>Open Source (Apache 2.0)</h3>
+            <p>
+              Built cleanly in npm workspaces with zero external runtime dependencies in
+              <code>@cachewala/core</code> and <code>@cachewala/bridge</code>.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Screenshots</h2>
+        <div class="grid-2">
+          <figure class="shot-card">
+            <img src="./screenshots/explorer.png" alt="CacheWala Key Explorer and Value Inspector" />
+            <figcaption>
+              <strong>Key Explorer &amp; Value Inspector:</strong> Namespace tree, DB switcher,
+              auto-formatted JSON editor, Watch 2s, Clone, and TTL quick presets.
+            </figcaption>
+          </figure>
+          <figure class="shot-card">
+            <img src="./screenshots/monitor.png" alt="CacheWala Telemetry Monitor and Keyspace Insights" />
+            <figcaption>
+              <strong>Monitor &amp; Keyspace Insights:</strong> Hit rate, throughput, memory cap,
+              prefix memory &amp; TTL hygiene breakdown, and <code>INFO commandstats</code>.
+            </figcaption>
+          </figure>
+          <figure class="shot-card">
+            <img src="./screenshots/providers.png" alt="CacheWala Bridge Setup and Cloud Tunnel Helper" />
+            <figcaption>
+              <strong>Bridge &amp; Providers:</strong> Local bridge health check, AWS ElastiCache
+              SSH/SSM tunnel command generator, and 11-provider catalog.
+            </figcaption>
+          </figure>
+          <figure class="shot-card">
+            <img src="./screenshots/popup.png" alt="CacheWala Chrome Toolbar Quick Popup" />
+            <figcaption>
+              <strong>Toolbar Quick Popup:</strong> Instant latency ping, key count, hit rate,
+              quick key lookup, and 1-click Side Panel / Full Explorer launch.
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="section" id="quickstart">
+        <h2>Quick Start (2 Minutes)</h2>
+        <div class="grid-2">
+          <div class="card">
+            <h3>1. Build &amp; Load in Chrome</h3>
+            <pre><code>git clone https://github.com/Techwasti-Infotech/cachewala.git
+cd cachewala
+npm install
+npm run build</code></pre>
+            <p>
+              Open <code>chrome://extensions</code>, enable <strong>Developer mode</strong>, click
+              <strong>Load unpacked</strong>, and select <code>packages/extension/dist</code>.
+            </p>
+          </div>
+          <div class="card">
+            <h3>2. Start Bridge (for TCP/TLS Providers)</h3>
+            <pre><code>npm run bridge
+# or: node packages/bridge/src/cli.js</code></pre>
+            <p>
+              Copy the startup <strong>Auth Token</strong> into <strong>Bridge &amp; Providers</strong>
+              in CacheWala, then connect to Redis, AWS ElastiCache, Valkey, DragonflyDB, or Memcached.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Keyboard Shortcuts</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Shortcut</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>/</code></td>
+              <td>Focus key pattern search filter (in Explorer)</td>
+            </tr>
+            <tr>
+              <td><code>Ctrl+S</code> / <code>Cmd+S</code></td>
+              <td>Save changes to the active key in Value Editor</td>
+            </tr>
+            <tr>
+              <td><code>Esc</code></td>
+              <td>Close any open modal</td>
+            </tr>
+            <tr>
+              <td><code>↑</code> / <code>↓</code></td>
+              <td>Navigate command history in Interactive Console</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <footer class="footer">
+        <span>CacheWala · Licensed under Apache License 2.0</span>
+        <span>
+          <a href="https://github.com/Techwasti-Infotech/cachewala/blob/main/CONTRIBUTING.md">Contributing</a> ·
+          <a href="https://github.com/Techwasti-Infotech/cachewala/blob/main/SECURITY.md">Security</a> ·
+          <a href="https://github.com/Techwasti-Infotech/cachewala/blob/main/CHANGELOG.md">Changelog</a>
+        </span>
+      </footer>
+    </main>
+  </body>
+</html>
