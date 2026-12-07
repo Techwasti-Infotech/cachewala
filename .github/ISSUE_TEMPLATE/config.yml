@@ -1,8 +1,11 @@
 blank_issues_enabled: false
 contact_links:
+  - name: GitHub Pages Documentation
+    url: https://techwasti-infotech.github.io/cachewala/
+    about: Browse setup guides for AWS ElastiCache, Redis, Upstash, Memcached, Cloudflare KV, and the Bridge CLI.
   - name: Provider Setup & Architecture Docs
-    url: https://github.com/maheshwarligade/cachewala/tree/main/docs
-    about: Check setup guides for AWS ElastiCache, Redis, Upstash, Memcached, and Cloudflare KV.
+    url: https://github.com/Techwasti-Infotech/cachewala/tree/main/docs
+    about: Read raw Markdown documentation in the repository.
   - name: Security Vulnerability Reporting
-    url: https://github.com/maheshwarligade/cachewala/blob/main/SECURITY.md
+    url: https://github.com/Techwasti-Infotech/cachewala/blob/main/SECURITY.md
     about: Please do not report security vulnerabilities via public GitHub issues.

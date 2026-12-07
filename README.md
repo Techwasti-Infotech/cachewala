@@ -1,7 +1,8 @@
 # ⚡ CacheWala
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![CI](https://github.com/maheshwarligade/cachewala/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml)
+[![CI](https://github.com/Techwasti-Infotech/cachewala/actions/workflows/ci.yml/badge.svg)](https://github.com/Techwasti-Infotech/cachewala/actions/workflows/ci.yml)
+[![Docs](https://img.shields.io/badge/Docs-GitHub_Pages-38bdf8.svg)](https://techwasti-infotech.github.io/cachewala/)
 [![Manifest V3](https://img.shields.io/badge/Chrome-Manifest_V3-4285F4.svg)](packages/extension/public/manifest.json)
 
 **Open-source Chrome Extension (Manifest V3) & zero-dependency local bridge to explore, manage, and monitor all your cache providers from one clean UI.**
@@ -89,7 +90,7 @@ Cloudflare Workers KV  Cache Storage API     │  @cachewala/bridge       │
 Requires **Node.js 20+**:
 
 ```bash
-git clone https://github.com/maheshwarligade/cachewala.git
+git clone https://github.com/Techwasti-Infotech/cachewala.git
 cd cachewala
 npm install
 npm run build
@@ -141,6 +142,7 @@ npm run build
 
 ## Documentation & Community
 
+- [GitHub Pages Documentation Site](https://techwasti-infotech.github.io/cachewala/)
 - [Architecture & Security Model](docs/architecture.md)
 - [Provider Setup Guides (Redis, AWS ElastiCache, Upstash, Cloudflare KV, Memcached)](docs/providers.md)
 - [Local Bridge CLI & API Reference](docs/bridge.md)
