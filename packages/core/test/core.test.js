@@ -13,7 +13,8 @@ import {
   buildKeyTree,
   parseCommandLine,
   isDestructiveCommand,
-  isWriteCommand
+  isWriteCommand,
+  analyzeKeyspace
 } from '../src/index.js';
 
 test('provider catalog includes Redis, ElastiCache, Memcached, Upstash, and Demo', () => {
@@ -106,4 +107,20 @@ test('safety guards detect write and destructive commands', () => {
   assert.equal(isDestructiveCommand('DEL user:1'), false);
   assert.equal(isDestructiveCommand('FLUSHALL'), true);
   assert.equal(isDestructiveCommand('CONFIG SET maxmemory 0'), true);
+});
+
+test('analyzeKeyspace summarizes prefixes, TTL hygiene, and largest keys', () => {
+  const analysis = analyzeKeyspace([
+    { key: 'user:1:profile', type: 'string', ttl: -1, sizeBytes: 512 },
+    { key: 'user:2:profile', type: 'string', ttl: 120, sizeBytes: 256 },
+    { key: 'session:abc', type: 'hash', ttl: 900, sizeBytes: 1024 },
+    { key: 'standalone', type: 'set', ttl: -1, sizeBytes: 64 }
+  ]);
+  assert.equal(analysis.sampleCount, 4);
+  assert.equal(analysis.totalBytes, 1856);
+  assert.equal(analysis.noExpiryCount, 2);
+  assert.equal(analysis.expiringSoonCount, 1);
+  assert.equal(analysis.byType.string, 2);
+  assert.equal(analysis.topPrefixes[0].prefix, 'session');
+  assert.equal(analysis.largestKeys[0].key, 'session:abc');
 });

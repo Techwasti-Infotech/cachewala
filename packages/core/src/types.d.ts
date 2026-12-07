@@ -173,3 +173,25 @@ export declare function buildKeyTree<T extends { key: string }>(
 export declare function parseCommandLine(input: string): string[];
 export declare function isDestructiveCommand(commandOrTokens: string | string[]): boolean;
 export declare function isWriteCommand(commandOrTokens: string | string[]): boolean;
+
+export interface PrefixSummary {
+  prefix: string;
+  count: number;
+  bytes: number;
+  noExpiryCount: number;
+}
+
+export interface KeyspaceAnalysis {
+  sampleCount: number;
+  totalBytes: number;
+  noExpiryCount: number;
+  expiringSoonCount: number;
+  byType: Record<string, number>;
+  topPrefixes: PrefixSummary[];
+  largestKeys: CacheKeyEntry[];
+}
+
+export declare function analyzeKeyspace(
+  entries: CacheKeyEntry[],
+  delimiter?: string
+): KeyspaceAnalysis;
