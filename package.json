@@ -1,0 +1,19 @@
+{
+  "name": "cachewala",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Open-source Chrome extension and local bridge to explore, manage, and monitor cache providers (Redis, AWS ElastiCache, Valkey, Dragonfly, Upstash, Memcached, Cloudflare KV, and more).",
+  "license": "Apache-2.0",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "bridge": "npm run start --workspace=@cachewala/bridge"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
