@@ -1,8 +1,28 @@
 # ⚡ CacheWala
 
+[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![CI](https://github.com/maheshwarligade/cachewala/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml)
+[![Manifest V3](https://img.shields.io/badge/Chrome-Manifest_V3-4285F4.svg)](packages/extension/public/manifest.json)
+
 **Open-source Chrome Extension (Manifest V3) & zero-dependency local bridge to explore, manage, and monitor all your cache providers from one clean UI.**
 
 Licensed under the [Apache License 2.0](LICENSE).
+
+---
+
+## Screenshots
+
+### Key Explorer & Smart Value Inspector
+![CacheWala Key Explorer and Value Inspector](docs/screenshots/explorer.png)
+
+### Live Telemetry, Keyspace Insights & Commandstats Monitor
+![CacheWala Monitor and Keyspace Insights](docs/screenshots/monitor.png)
+
+### Bridge Configuration, Cloud Tunnel Helper & Provider Catalog
+![CacheWala Bridge and Providers Setup](docs/screenshots/providers.png)
+
+### Chrome Toolbar Quick Popup
+![CacheWala Chrome Quick Popup](docs/screenshots/popup.png)
 
 ---
 
@@ -16,7 +36,7 @@ Developers constantly juggle `redis-cli`, AWS console screens, SSH tunnels, Upst
 - **Namespace Tree Explorer & Multi-DB Switcher**: Automatically groups keys by `:` delimiter (`user:1001:profile`, `session:*`) with glob filtering, type filtering, `db0`–`db15` switcher, cursor-based `SCAN` pagination (never blocks production with `KEYS *`), bulk delete, bulk TTL update, and JSON key export.
 - **Smart Value Inspector & Live Watch**: Auto-formats JSON strings, displays structured tables for Hashes, Lists, Sets, and Sorted Sets, supports **Watch 2s** live auto-polling, **Clone Key**, 1-click TTL presets (`1m`, `5m`, `1h`, `24h`, `Persist`), and copyable `redis-cli` commands.
 - **Keyspace Insights & Telemetry Monitor**: Hit rate %, ops/sec, memory usage bar, prefix memory/count breakdown, TTL hygiene (keys missing TTL / expiring ≤5m), largest keys jump-list, `INFO commandstats` breakdown, recent operations stream, and Slowlog viewer.
-- **Production Safety & Fast Onboarding**: Per-connection **Read-Only Safe Mode** lock (`🔒`), destructive CLI confirmation, 1-click connection presets with **Test Connection** ping, and keyboard shortcuts (`/` search, `Ctrl/Cmd+S` save, `Esc` close modal).
+- **Production Safety & Fast Onboarding**: Per-connection **Read-Only Safe Mode** lock (`🔒`), destructive CLI confirmation, 1-click connection presets with **Test Connection** ping, and keyboard shortcuts.
 - **Zero-Bloat Local Bridge**: Browser extensions cannot open raw TCP sockets directly. `@cachewala/bridge` is a lightweight, **zero-dependency** Node.js HTTP-to-RESP2/TLS & Memcached bridge protected by a startup bearer token.
 
 ---
@@ -69,7 +89,7 @@ Cloudflare Workers KV  Cache Storage API     │  @cachewala/bridge       │
 Requires **Node.js 20+**:
 
 ```bash
-git clone https://github.com/<your-org>/cachewala.git
+git clone https://github.com/maheshwarligade/cachewala.git
 cd cachewala
 npm install
 npm run build
@@ -96,6 +116,17 @@ Copy the printed **Auth Token** into **Bridge & Providers** inside CacheWala, th
 
 ---
 
+## Keyboard Shortcuts
+
+| Shortcut | Action |
+| --- | --- |
+| `/` | Focus key pattern search filter (in Explorer) |
+| `Ctrl+S` / `Cmd+S` | Save changes to the active key in Value Editor |
+| `Esc` | Close open modal |
+| `↑` / `↓` | Navigate command history in Interactive Console |
+
+---
+
 ## Development & Tests
 
 ```bash
@@ -108,16 +139,20 @@ npm run build
 
 ---
 
-## Documentation
+## Documentation & Community
 
 - [Architecture & Security Model](docs/architecture.md)
 - [Provider Setup Guides (Redis, AWS ElastiCache, Upstash, Cloudflare KV, Memcached)](docs/providers.md)
 - [Local Bridge CLI & API Reference](docs/bridge.md)
+- [Changelog](CHANGELOG.md)
 - [Contributing Guide](CONTRIBUTING.md)
+- [Pull Request Template](.github/PULL_REQUEST_TEMPLATE.md)
+- [Code of Conduct](CODE_OF_CONDUCT.md)
+- [Security Policy](SECURITY.md)
 
 ---
 
 ## License
 
 Copyright 2026 CacheWala Contributors.  
-Licensed under the **Apache License, Version 2.0**. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+Licensed under the **Apache License 2.0**. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
