@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Provider Setup & Architecture Docs
+    url: https://github.com/maheshwarligade/cachewala/tree/main/docs
+    about: Check setup guides for AWS ElastiCache, Redis, Upstash, Memcached, and Cloudflare KV.
+  - name: Security Vulnerability Reporting
+    url: https://github.com/maheshwarligade/cachewala/blob/main/SECURITY.md
+    about: Please do not report security vulnerabilities via public GitHub issues.

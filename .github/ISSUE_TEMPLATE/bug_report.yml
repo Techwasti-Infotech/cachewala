@@ -1,0 +1,60 @@
+name: Bug Report
+description: Report a bug in the CacheWala Chrome Extension, Local Bridge, or Core package.
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue! Please include as much detail as possible so we can reproduce and fix it quickly.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Chrome Extension UI (@cachewala/extension)
+        - Local Bridge (@cachewala/bridge)
+        - Core Library (@cachewala/core)
+        - Documentation / Build
+    validations:
+      required: true
+  - type: input
+    id: provider
+    attributes:
+      label: Cache Provider
+      description: Which cache provider were you connecting to?
+      placeholder: e.g. Redis 7.2, AWS ElastiCache (TLS), Upstash REST, Memcached, Cloudflare KV
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Environment (OS, Chrome, Node.js)
+      placeholder: e.g. Windows 11, Chrome 131, Node v22.15.0
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear description of the bug and any error message shown.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Start bridge with `npm run bridge`
+        2. Open CacheWala Explorer and select ...
+        3. Click ...
+        4. Observe error ...
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Pre-submission Checks
+      options:
+        - label: I have redacted any passwords, API tokens, and private endpoints.
+          required: true

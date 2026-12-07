@@ -1,0 +1,36 @@
+name: Feature or Provider Request
+description: Propose a new feature, UI improvement, or cache provider integration.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Request Type
+      options:
+        - New Cache Provider Adapter
+        - Explorer / Value Inspector Feature
+        - Monitoring / Telemetry Feature
+        - Bridge / CLI / Security Feature
+        - Developer Experience / Docs
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Workflow Pain Point
+      description: What developer task is currently slow, manual, or frustrating?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe the UI, CLI command, or provider adapter behavior you'd like to see.
+    validations:
+      required: true
+  - type: input
+    id: protocol
+    attributes:
+      label: Provider Protocol / Docs Link (if requesting a new provider)
+      placeholder: e.g. Hazelcast REST, Aerospike, KeyDB, Momento HTTP API
