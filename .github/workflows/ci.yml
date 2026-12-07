@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    name: Test & Build (Node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [20, 22]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+
+      - name: Run unit & integration tests
+        run: npm test
+
+      - name: Build packages & Chrome extension bundle
+        run: npm run build
+
+      - name: Verify Chrome extension MV3 bundle artifacts
+        run: |
+          test -f packages/extension/dist/manifest.json
+          test -f packages/extension/dist/app.html
+          test -f packages/extension/dist/popup.html
+          test -f packages/extension/dist/background.js
+          test -f packages/extension/dist/icons/icon128.png
+
+      - name: Upload extension build artifact
+        if: matrix.node-version == '22'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cachewala-extension-dist
+          path: packages/extension/dist
+          retention-days: 14
