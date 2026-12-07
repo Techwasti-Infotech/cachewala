@@ -1,0 +1,19 @@
+{
+  "name": "@cachewala/core",
+  "version": "0.1.0",
+  "description": "Shared provider catalog, types, formatters, namespace tree builder, and safety guards for CacheWala.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./src/types.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/types.d.ts",
+      "default": "./src/index.js"
+    }
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "build": "node -e \"console.log('@cachewala/core ready')\""
+  }
+}
