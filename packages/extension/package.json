@@ -1,0 +1,15 @@
+{
+  "name": "@cachewala/extension",
+  "version": "0.1.0",
+  "description": "CacheWala Chrome Extension (Manifest V3) for exploring, managing, and monitoring cache providers.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node scripts/postbuild.mjs",
+    "test": "node --test test/*.test.js"
+  },
+  "devDependencies": {
+    "vite": "^5.0.8"
+  }
+}
