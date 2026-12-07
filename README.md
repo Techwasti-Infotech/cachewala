@@ -13,10 +13,10 @@ Developers constantly juggle `redis-cli`, AWS console screens, SSH tunnels, Upst
 **CacheWala** puts a fast, developer-first cache workbench directly inside Chrome (as a **Quick Popup**, a **Chrome Side Panel** alongside your app, or a **Full-Tab Explorer**):
 
 - **All Cache Providers in One Place**: Redis, AWS ElastiCache (Redis/Valkey/Memcached), Valkey, DragonflyDB, Upstash Redis / Vercel KV, Memcached, Cloudflare Workers KV, GCP Memorystore, Azure Cache for Redis, Active Tab Web Storage (`localStorage`/`sessionStorage`/`Cache API`), plus a built-in **Interactive Sandbox** for zero-setup exploration.
-- **Namespace Tree Explorer**: Automatically groups keys by `:` delimiter (`user:1001:profile`, `session:*`) with glob filtering, type filtering, cursor-based `SCAN` pagination (never blocks production with `KEYS *`), and bulk delete.
-- **Smart Value Inspector & Editor**: Auto-formats JSON strings, displays structured tables for Hashes, Lists, Sets, and Sorted Sets, offers 1-click TTL presets (`1m`, `5m`, `1h`, `24h`, `Persist`), and generates copyable `redis-cli` commands.
-- **Live Telemetry & Operations Monitor**: Hit rate %, ops/sec, memory usage bar, connected clients, eviction/expiry counters, recent operations stream, and Slowlog viewer.
-- **Production Safety First**: Per-connection **Read-Only Safe Mode** lock (`🔒`) blocks accidental writes/deletes, and destructive CLI commands (`FLUSHALL`, `FLUSHDB`, `CONFIG SET`) require explicit confirmation.
+- **Namespace Tree Explorer & Multi-DB Switcher**: Automatically groups keys by `:` delimiter (`user:1001:profile`, `session:*`) with glob filtering, type filtering, `db0`–`db15` switcher, cursor-based `SCAN` pagination (never blocks production with `KEYS *`), bulk delete, bulk TTL update, and JSON key export.
+- **Smart Value Inspector & Live Watch**: Auto-formats JSON strings, displays structured tables for Hashes, Lists, Sets, and Sorted Sets, supports **Watch 2s** live auto-polling, **Clone Key**, 1-click TTL presets (`1m`, `5m`, `1h`, `24h`, `Persist`), and copyable `redis-cli` commands.
+- **Keyspace Insights & Telemetry Monitor**: Hit rate %, ops/sec, memory usage bar, prefix memory/count breakdown, TTL hygiene (keys missing TTL / expiring ≤5m), largest keys jump-list, `INFO commandstats` breakdown, recent operations stream, and Slowlog viewer.
+- **Production Safety & Fast Onboarding**: Per-connection **Read-Only Safe Mode** lock (`🔒`), destructive CLI confirmation, 1-click connection presets with **Test Connection** ping, and keyboard shortcuts (`/` search, `Ctrl/Cmd+S` save, `Esc` close modal).
 - **Zero-Bloat Local Bridge**: Browser extensions cannot open raw TCP sockets directly. `@cachewala/bridge` is a lightweight, **zero-dependency** Node.js HTTP-to-RESP2/TLS & Memcached bridge protected by a startup bearer token.
 
 ---
