@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCacheAdapter } from '../src/adapters/index.js';
+import { stripSecretsForExport } from '../src/storage.js';
 
 test('createCacheAdapter routes providers to the right adapter', () => {
   const demo = createCacheAdapter({ id: '1', name: 'Sandbox', provider: 'demo' });
@@ -131,4 +132,26 @@ test('CloudflareKvAdapter lists and reads keys via Cloudflare API v4', async () 
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test('DemoAdapter reports commandStats and stripSecretsForExport masks credentials', async () => {
+  const demo = createCacheAdapter({ id: 'demo', name: 'Sandbox', provider: 'demo' });
+  const stats = await demo.getStats();
+  assert.ok(Array.isArray(stats.commandStats) && stats.commandStats.length > 0);
+
+  const sanitized = stripSecretsForExport([
+    {
+      id: '1',
+      name: 'Prod',
+      provider: 'elasticache',
+      password: 'secret',
+      bridgeToken: 'btok',
+      restToken: 'rtok',
+      apiToken: 'atok'
+    }
+  ]);
+  assert.equal(sanitized[0].password, '');
+  assert.equal(sanitized[0].bridgeToken, '');
+  assert.equal(sanitized[0].restToken, '');
+  assert.equal(sanitized[0].apiToken, '');
 });

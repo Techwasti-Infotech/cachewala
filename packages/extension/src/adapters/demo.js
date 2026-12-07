@@ -203,7 +203,14 @@ export class DemoAdapter {
       opsPerSec: 124 + Math.floor(Math.random() * 45),
       totalKeys: this.store.size,
       evictedKeys: 3,
-      expiredKeys: 91
+      expiredKeys: 91,
+      commandStats: [
+        { command: 'GET', calls: 11420, usec: 42100, usecPerCall: 3.69 },
+        { command: 'HGETALL', calls: 2490, usec: 19920, usecPerCall: 8.0 },
+        { command: 'SET', calls: 1180, usec: 7670, usecPerCall: 6.5 },
+        { command: 'ZRANGE', calls: 615, usec: 5535, usecPerCall: 9.0 },
+        { command: 'SCAN', calls: 142, usec: 2980, usecPerCall: 20.99 }
+      ]
     };
   }
 

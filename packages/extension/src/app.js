@@ -1,5 +1,6 @@
 import {
   PROVIDER_CATALOG,
+  analyzeKeyspace,
   buildKeyTree,
   buildTunnelHint,
   formatBytes,
@@ -52,11 +53,14 @@ const ui = {
     '⚡ CacheWala Interactive Console. Type a command (e.g. PING, DBSIZE, INFO, GET user:1001:profile).'
   ],
   monitorIntervalMs: 0,
-  modal: null, // null | { type: 'connection', editId?: string } | { type: 'newKey' } | { type: 'confirmDestructive', command: string }
+  watchingKey: false,
+  testConnStatus: '',
+  modal: null, // null | { type: 'connection', editId?: string } | { type: 'newKey' } | { type: 'cloneKey' } | { type: 'bulkTtl' } | { type: 'confirmDestructive', command: string }
   toast: ''
 };
 
 let monitorTimer = null;
+let watchTimer = null;
 let toastTimer = null;
 
 function showToast(msg) {
@@ -90,6 +94,7 @@ function getAdapter(conn = getActiveConnection()) {
 }
 
 async function selectConnection(id) {
+  stopKeyWatch();
   state.activeConnectionId = id;
   await saveState(state);
   ui.keys = [];
@@ -100,6 +105,29 @@ async function selectConnection(id) {
   ui.statusError = '';
   ui.pingLatencyMs = null;
   await refreshAll();
+}
+
+function stopKeyWatch() {
+  ui.watchingKey = false;
+  clearInterval(watchTimer);
+  watchTimer = null;
+}
+
+function toggleKeyWatch() {
+  if (ui.watchingKey) {
+    stopKeyWatch();
+    render();
+    return;
+  }
+  if (!ui.activeKey) return;
+  ui.watchingKey = true;
+  watchTimer = setInterval(async () => {
+    if (!ui.watchingKey || !ui.activeKey || ui.tab !== 'explorer') return;
+    const editor = document.getElementById('value-editor');
+    if (document.activeElement === editor) return;
+    await openKeyDetail(ui.activeKey, { silent: true });
+  }, 2000);
+  render();
 }
 
 async function refreshAll() {
@@ -156,12 +184,17 @@ async function scanKeys(reset = true) {
   }
 }
 
-async function openKeyDetail(key) {
+async function openKeyDetail(key, { silent = false } = {}) {
   const adapter = getAdapter();
   if (!adapter) return;
+  if (ui.activeKey !== key) {
+    stopKeyWatch();
+  }
   ui.activeKey = key;
-  ui.loadingDetail = true;
-  render();
+  if (!silent) {
+    ui.loadingDetail = true;
+    render();
+  }
   try {
     const detail = await adapter.getKeyDetail(key);
     ui.activeDetail = detail;
@@ -175,7 +208,7 @@ async function openKeyDetail(key) {
       ui.ttlDraft = detail.ttl >= 0 ? String(detail.ttl) : '';
     }
   } catch (err) {
-    showToast(`Failed to load key: ${err.message}`);
+    if (!silent) showToast(`Failed to load key: ${err.message}`);
   } finally {
     ui.loadingDetail = false;
     render();
@@ -241,6 +274,50 @@ async function bulkDeleteSelected() {
   for (const k of targets) {
     await deleteKey(k);
   }
+}
+
+async function bulkApplyTtl(ttlSeconds) {
+  if (ui.selectedKeys.size === 0) return;
+  const adapter = getAdapter();
+  if (!adapter) return;
+  let updated = 0;
+  for (const k of Array.from(ui.selectedKeys)) {
+    try {
+      await adapter.updateTtl(k, ttlSeconds);
+      updated += 1;
+    } catch (err) {
+      showToast(`Bulk TTL failed on ${k}: ${err.message}`);
+      return;
+    }
+  }
+  showToast(`Updated TTL for ${updated} key(s)`);
+  await scanKeys(true);
+}
+
+function exportKeysJson() {
+  const filtered = getFilteredKeys();
+  const payload = JSON.stringify(filtered, null, 2);
+  const blob = new Blob([payload], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `cachewala-keys-${getActiveConnection()?.name?.replace(/\W+/g, '-') || 'export'}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast(`Exported ${filtered.length} scanned key(s)`);
+}
+
+async function switchDatabase(dbIndex) {
+  const conn = getActiveConnection();
+  if (!conn) return;
+  conn.db = Number(dbIndex);
+  adapterCache.clear();
+  await saveState(state);
+  ui.activeKey = null;
+  ui.activeDetail = null;
+  ui.selectedKeys.clear();
+  await refreshAll();
+  showToast(`Switched to db${conn.db}`);
 }
 
 async function refreshMonitor() {
@@ -389,8 +466,12 @@ function renderInspector() {
           </div>
         </div>
         <div class="row-gap wrap">
+          <button class="btn btn-sm ${ui.watchingKey ? 'btn-primary' : ''}" id="btn-watch-key" title="Auto-refresh this key every 2s">
+            ${ui.watchingKey ? '● Watching 2s' : 'Watch 2s'}
+          </button>
           <button class="btn btn-sm" id="btn-copy-key">Copy Key</button>
           <button class="btn btn-sm" id="btn-copy-cli">Copy CLI</button>
+          <button class="btn btn-sm" id="btn-clone-key" ${!canEdit ? 'disabled' : ''}>Clone</button>
           ${jsonCheck.isJson ? '<button class="btn btn-sm" id="btn-prettify-json">Format JSON</button>' : ''}
           <button class="btn btn-sm btn-danger" id="btn-delete-key" ${!canEdit ? 'disabled' : ''}>Delete</button>
         </div>
@@ -465,6 +546,7 @@ function renderStructuredPreview(detail) {
 
 function renderExplorerTab() {
   const conn = getActiveConnection();
+  const spec = getProviderSpec(conn?.provider);
   const filtered = getFilteredKeys();
   const tree = buildKeyTree(filtered, ':');
 
@@ -473,12 +555,19 @@ function renderExplorerTab() {
       <div class="keys-pane">
         <div class="pane-toolbar">
           <form id="scan-form" class="row-gap">
-            <input id="pattern-input" class="input mono" value="${escapeHtml(ui.pattern)}" placeholder="Pattern e.g. user:*" />
+            <input id="pattern-input" class="input mono" value="${escapeHtml(ui.pattern)}" placeholder="Pattern e.g. user:* (press /)" />
+            ${
+              spec?.capabilities.databases
+                ? `<select id="db-select" class="input mono" style="width:78px" title="Select database index">
+                    ${Array.from({ length: 16 }, (_, i) => `<option value="${i}" ${(conn?.db ?? 0) === i ? 'selected' : ''}>db${i}</option>`).join('')}
+                   </select>`
+                : ''
+            }
             <button type="submit" class="btn btn-secondary">Scan</button>
           </form>
           <div class="row-gap wrap" style="justify-content:space-between">
             <div class="row-gap">
-              <select id="type-filter" class="input" style="width:105px">
+              <select id="type-filter" class="input" style="width:100px">
                 <option value="all" ${ui.typeFilter === 'all' ? 'selected' : ''}>All types</option>
                 <option value="string" ${ui.typeFilter === 'string' ? 'selected' : ''}>string</option>
                 <option value="hash" ${ui.typeFilter === 'hash' ? 'selected' : ''}>hash</option>
@@ -492,7 +581,8 @@ function renderExplorerTab() {
             <div class="row-gap">
               ${
                 ui.selectedKeys.size > 0
-                  ? `<button class="btn btn-sm btn-danger" id="btn-bulk-delete" ${conn?.readOnly ? 'disabled' : ''}>Del (${ui.selectedKeys.size})</button>`
+                  ? `<button class="btn btn-sm" id="btn-bulk-ttl" ${conn?.readOnly ? 'disabled' : ''}>TTL (${ui.selectedKeys.size})</button>
+                     <button class="btn btn-sm btn-danger" id="btn-bulk-delete" ${conn?.readOnly ? 'disabled' : ''}>Del (${ui.selectedKeys.size})</button>`
                   : ''
               }
               <button class="btn btn-sm btn-primary" id="btn-new-key" ${conn?.readOnly ? 'disabled' : ''}>+ Key</button>
@@ -528,11 +618,14 @@ function renderExplorerTab() {
           <span class="muted" style="font-size:11.5px">
             Loaded ${filtered.length}${ui.totalEstimate !== undefined ? ` / ~${ui.totalEstimate}` : ''}
           </span>
-          ${
-            ui.cursor && ui.cursor !== '0'
-              ? '<button class="btn btn-sm" id="btn-load-more">Load More</button>'
-              : '<span class="muted" style="font-size:11px">Cursor complete</span>'
-          }
+          <div class="row-gap">
+            <button class="btn btn-sm" id="btn-export-keys" title="Export scanned keys as JSON">Export</button>
+            ${
+              ui.cursor && ui.cursor !== '0'
+                ? '<button class="btn btn-sm" id="btn-load-more">Load More</button>'
+                : '<span class="muted" style="font-size:11px">End</span>'
+            }
+          </div>
         </div>
       </div>
 
@@ -547,6 +640,8 @@ function renderMonitorTab() {
     s.usedMemoryBytes && s.maxMemoryBytes
       ? Math.min(100, Math.round((s.usedMemoryBytes / s.maxMemoryBytes) * 100))
       : null;
+  const insights = analyzeKeyspace(ui.keys);
+  const cmdStats = Array.isArray(s.commandStats) ? s.commandStats : [];
 
   return `
     <div class="scroll-view">
@@ -590,6 +685,91 @@ function renderMonitorTab() {
           <span class="muted" style="font-size:11px">Evicted: ${s.evictedKeys ?? 0} · Expired: ${s.expiredKeys ?? 0}</span>
         </div>
       </div>
+
+      <div class="panel-card">
+        <div class="row-gap wrap" style="justify-content:space-between">
+          <strong>Keyspace Insights (from ${insights.sampleCount} scanned keys)</strong>
+          <span class="muted" style="font-size:11.5px">
+            Sample Size: <strong>${formatBytes(insights.totalBytes)}</strong> ·
+            No TTL: <strong>${insights.noExpiryCount}</strong> ·
+            Expiring &le;5m: <strong>${insights.expiringSoonCount}</strong>
+          </span>
+        </div>
+        ${
+          insights.sampleCount === 0
+            ? '<div class="muted">Scan keys in Explorer to generate prefix and TTL hygiene insights.</div>'
+            : `
+          <div class="form-grid">
+            <div>
+              <div class="field-label" style="margin-bottom:6px">Top Prefixes (click to filter Explorer)</div>
+              <table class="data-table">
+                <thead><tr><th>Prefix</th><th>Keys</th><th>No TTL</th><th>Bytes</th></tr></thead>
+                <tbody>
+                  ${insights.topPrefixes
+                    .map(
+                      (p) => `
+                    <tr data-filter-prefix="${escapeHtml(p.prefix)}" style="cursor:pointer">
+                      <td class="mono">${escapeHtml(p.prefix)}</td>
+                      <td>${p.count}</td>
+                      <td>${p.noExpiryCount}</td>
+                      <td>${formatBytes(p.bytes)}</td>
+                    </tr>
+                  `
+                    )
+                    .join('')}
+                </tbody>
+              </table>
+            </div>
+            <div>
+              <div class="field-label" style="margin-bottom:6px">Largest Scanned Keys (click to inspect)</div>
+              <table class="data-table">
+                <thead><tr><th>Key</th><th>Type</th><th>Size</th></tr></thead>
+                <tbody>
+                  ${insights.largestKeys
+                    .map(
+                      (k) => `
+                    <tr data-jump-key="${escapeHtml(k.key)}" style="cursor:pointer">
+                      <td class="mono">${escapeHtml(k.key)}</td>
+                      <td><span class="badge type-${escapeHtml(k.type)}">${escapeHtml(k.type)}</span></td>
+                      <td>${formatBytes(k.sizeBytes)}</td>
+                    </tr>
+                  `
+                    )
+                    .join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `
+        }
+      </div>
+
+      ${
+        cmdStats.length > 0
+          ? `
+        <div class="panel-card">
+          <strong>Command Breakdown (INFO commandstats)</strong>
+          <table class="data-table">
+            <thead><tr><th>Command</th><th>Calls</th><th>Total Time</th><th>Avg / Call</th></tr></thead>
+            <tbody>
+              ${cmdStats
+                .map(
+                  (c) => `
+                <tr>
+                  <td class="mono"><strong>${escapeHtml(c.command)}</strong></td>
+                  <td>${c.calls.toLocaleString()}</td>
+                  <td>${(c.usec / 1000).toFixed(2)} ms</td>
+                  <td>${c.usecPerCall.toFixed(2)} µs</td>
+                </tr>
+              `
+                )
+                .join('')}
+            </tbody>
+          </table>
+        </div>
+      `
+          : ''
+      }
 
       <div class="panel-card">
         <div class="row-gap" style="justify-content:space-between">
@@ -802,6 +982,43 @@ function renderModal() {
     `;
   }
 
+  if (ui.modal.type === 'bulkTtl') {
+    return `
+      <div class="modal-backdrop">
+        <form id="bulk-ttl-form" class="modal">
+          <h3 style="margin:0">Update TTL for ${ui.selectedKeys.size} Selected Key(s)</h3>
+          <div>
+            <label class="field-label">TTL in seconds (-1 to remove expiry)</label>
+            <input name="ttl" type="number" class="input mono" required value="3600" />
+          </div>
+          <div class="row-gap" style="justify-content:flex-end">
+            <button type="button" class="btn" id="modal-cancel">Cancel</button>
+            <button type="submit" class="btn btn-primary">Apply TTL</button>
+          </div>
+        </form>
+      </div>
+    `;
+  }
+
+  if (ui.modal.type === 'cloneKey' && ui.activeDetail) {
+    return `
+      <div class="modal-backdrop">
+        <form id="clone-key-form" class="modal">
+          <h3 style="margin:0">Clone Key</h3>
+          <div class="muted">Source: <code class="mono">${escapeHtml(ui.activeDetail.key)}</code></div>
+          <div>
+            <label class="field-label">New Key Name</label>
+            <input name="targetKey" class="input mono" required value="${escapeHtml(ui.activeDetail.key)}:copy" />
+          </div>
+          <div class="row-gap" style="justify-content:flex-end">
+            <button type="button" class="btn" id="modal-cancel">Cancel</button>
+            <button type="submit" class="btn btn-primary">Clone Key</button>
+          </div>
+        </form>
+      </div>
+    `;
+  }
+
   if (ui.modal.type === 'connection') {
     const existing = ui.modal.editId
       ? state.connections.find((c) => c.id === ui.modal.editId)
@@ -816,6 +1033,18 @@ function renderModal() {
       <div class="modal-backdrop">
         <form id="conn-form" class="modal">
           <h3 style="margin:0">${existing ? 'Edit Connection' : 'Add Cache Provider Connection'}</h3>
+          ${
+            !existing
+              ? `<div class="row-gap wrap">
+                  <span class="field-label">Presets:</span>
+                  <button type="button" class="btn btn-sm" data-preset-provider="redis">Redis :6379</button>
+                  <button type="button" class="btn btn-sm" data-preset-provider="elasticache">AWS ElastiCache</button>
+                  <button type="button" class="btn btn-sm" data-preset-provider="upstash">Upstash REST</button>
+                  <button type="button" class="btn btn-sm" data-preset-provider="memcached">Memcached</button>
+                  <button type="button" class="btn btn-sm" data-preset-provider="cloudflare-kv">Cloudflare KV</button>
+                </div>`
+              : ''
+          }
           <div class="form-grid">
             <div>
               <label class="field-label">Provider</label>
@@ -919,8 +1148,12 @@ function renderModal() {
               : ''
           }
 
-          <div class="row-gap" style="justify-content:space-between; margin-top:4px">
-            ${existing ? `<button type="button" class="btn btn-danger" id="btn-delete-conn">Delete Profile</button>` : '<span></span>'}
+          <div class="row-gap wrap" style="justify-content:space-between; margin-top:4px">
+            <div class="row-gap">
+              ${existing ? `<button type="button" class="btn btn-danger" id="btn-delete-conn">Delete</button>` : ''}
+              <button type="button" class="btn btn-secondary" id="btn-test-conn">Test Connection</button>
+              <span class="muted" style="font-size:11.5px" id="test-conn-result">${escapeHtml(ui.testConnStatus)}</span>
+            </div>
             <div class="row-gap">
               <button type="button" class="btn" id="modal-cancel">Cancel</button>
               <button type="submit" class="btn btn-primary">${existing ? 'Save Connection' : 'Add Connection'}</button>
@@ -1117,8 +1350,17 @@ function bindEvents() {
     render();
   });
 
+  document.getElementById('db-select')?.addEventListener('change', (e) => {
+    switchDatabase(e.target.value);
+  });
+
   document.getElementById('btn-load-more')?.addEventListener('click', () => scanKeys(false));
+  document.getElementById('btn-export-keys')?.addEventListener('click', exportKeysJson);
   document.getElementById('btn-bulk-delete')?.addEventListener('click', bulkDeleteSelected);
+  document.getElementById('btn-bulk-ttl')?.addEventListener('click', () => {
+    ui.modal = { type: 'bulkTtl' };
+    render();
+  });
 
   document.querySelectorAll('[data-folder]').forEach((hdr) =>
     hdr.addEventListener('click', () => {
@@ -1161,6 +1403,12 @@ function bindEvents() {
   document.getElementById('ttl-input')?.addEventListener('input', (e) => {
     ui.ttlDraft = e.target.value;
   });
+  document.getElementById('btn-watch-key')?.addEventListener('click', toggleKeyWatch);
+  document.getElementById('btn-clone-key')?.addEventListener('click', () => {
+    if (!ui.activeDetail) return;
+    ui.modal = { type: 'cloneKey' };
+    render();
+  });
   document.getElementById('btn-save-key')?.addEventListener('click', saveActiveKey);
   document.getElementById('btn-delete-key')?.addEventListener('click', () => {
     if (ui.activeDetail) deleteKey(ui.activeDetail.key);
@@ -1192,6 +1440,21 @@ function bindEvents() {
   document.getElementById('monitor-interval')?.addEventListener('change', (e) => {
     setMonitorInterval(Number(e.target.value));
   });
+  document.querySelectorAll('[data-filter-prefix]').forEach((row) =>
+    row.addEventListener('click', async () => {
+      const prefix = row.dataset.filterPrefix;
+      ui.pattern = prefix === '(root)' ? '*' : `${prefix}:*`;
+      ui.tab = 'explorer';
+      await scanKeys(true);
+    })
+  );
+  document.querySelectorAll('[data-jump-key]').forEach((row) =>
+    row.addEventListener('click', async () => {
+      const key = row.dataset.jumpKey;
+      ui.tab = 'explorer';
+      await openKeyDetail(key);
+    })
+  );
 
   // CLI events
   document.getElementById('cli-form')?.addEventListener('submit', (e) => {
@@ -1259,8 +1522,38 @@ function bindEvents() {
   });
 
   document.getElementById('conn-provider')?.addEventListener('change', (e) => {
+    ui.testConnStatus = '';
     ui.modal = { ...ui.modal, provider: e.target.value };
     render();
+  });
+
+  document.querySelectorAll('[data-preset-provider]').forEach((btn) =>
+    btn.addEventListener('click', () => {
+      ui.testConnStatus = '';
+      ui.modal = { ...ui.modal, provider: btn.dataset.presetProvider };
+      render();
+    })
+  );
+
+  document.getElementById('btn-test-conn')?.addEventListener('click', async () => {
+    const form = document.getElementById('conn-form');
+    if (!form) return;
+    const statusEl = document.getElementById('test-conn-result');
+    statusEl.textContent = 'Testing...';
+    try {
+      const draft = buildProfileFromForm(form, null);
+      const adapter = createCacheAdapter({
+        ...draft,
+        bridgeUrl: state.bridgeDefaults?.url || 'http://127.0.0.1:4777',
+        bridgeToken: state.bridgeDefaults?.token || ''
+      });
+      const res = await adapter.ping();
+      ui.testConnStatus = `✓ ${res.reply} (${res.latencyMs} ms)`;
+      statusEl.textContent = ui.testConnStatus;
+    } catch (err) {
+      ui.testConnStatus = `✗ ${err.message}`;
+      statusEl.textContent = ui.testConnStatus;
+    }
   });
 
   document.getElementById('btn-delete-conn')?.addEventListener('click', async () => {
@@ -1275,42 +1568,15 @@ function bindEvents() {
     }
     ui.modal = null;
     await saveState(state);
-    await async function init() {
-  state = await loadState();
-  document.documentElement.dataset.theme = state.theme || 'dark';
-  await refreshAll();
-}
-
-init();
+    await refreshAll();
   });
 
   document.getElementById('conn-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const fd = new FormData(e.target);
-    const provider = String(fd.get('provider'));
     const existing = ui.modal?.editId
       ? state.connections.find((c) => c.id === ui.modal.editId)
       : null;
-
-    const profile = {
-      id: existing?.id || crypto.randomUUID(),
-      name: String(fd.get('name')).trim(),
-      provider,
-      environment: String(fd.get('environment') || 'local'),
-      host: fd.get('host') ? String(fd.get('host')).trim() : undefined,
-      port: fd.get('port') ? Number(fd.get('port')) : undefined,
-      username: fd.get('username') ? String(fd.get('username')).trim() : undefined,
-      password: fd.get('password') ? String(fd.get('password')) : undefined,
-      db: fd.get('db') !== null ? Number(fd.get('db')) : 0,
-      tls: fd.get('tls') === 'on',
-      readOnly: fd.get('readOnly') === 'on',
-      restUrl: fd.get('restUrl') ? String(fd.get('restUrl')).trim() : undefined,
-      restToken: fd.get('restToken') ? String(fd.get('restToken')).trim() : undefined,
-      accountId: fd.get('accountId') ? String(fd.get('accountId')).trim() : undefined,
-      namespaceId: fd.get('namespaceId') ? String(fd.get('namespaceId')).trim() : undefined,
-      apiToken: fd.get('apiToken') ? String(fd.get('apiToken')).trim() : undefined,
-      createdAt: existing?.createdAt || new Date().toISOString()
-    };
+    const profile = buildProfileFromForm(e.target, existing);
 
     if (existing) {
       const idx = state.connections.findIndex((c) => c.id === existing.id);
@@ -1319,9 +1585,37 @@ init();
       state.connections.push(profile);
     }
     adapterCache.clear();
+    ui.testConnStatus = '';
     ui.modal = null;
     await selectConnection(profile.id);
     showToast(existing ? 'Connection updated' : 'Connection added');
+  });
+
+  document.getElementById('bulk-ttl-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const ttl = Number(new FormData(e.target).get('ttl'));
+    ui.modal = null;
+    await bulkApplyTtl(Number.isFinite(ttl) ? ttl : -1);
+  });
+
+  document.getElementById('clone-key-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const targetKey = String(new FormData(e.target).get('targetKey') || '').trim();
+    if (!targetKey || !ui.activeDetail) return;
+    try {
+      await getAdapter().setKey({
+        key: targetKey,
+        type: ui.activeDetail.type,
+        value: ui.activeDetail.value,
+        ttl: ui.activeDetail.ttl
+      });
+      ui.modal = null;
+      showToast(`Cloned to "${targetKey}"`);
+      await scanKeys(true);
+      await openKeyDetail(targetKey);
+    } catch (err) {
+      showToast(`Clone failed: ${err.message}`);
+    }
   });
 
   document.getElementById('new-key-form')?.addEventListener('submit', async (e) => {
@@ -1346,6 +1640,29 @@ init();
   });
 }
 
+function buildProfileFromForm(formEl, existing) {
+  const fd = new FormData(formEl);
+  return {
+    id: existing?.id || crypto.randomUUID(),
+    name: String(fd.get('name') || '').trim(),
+    provider: String(fd.get('provider')),
+    environment: String(fd.get('environment') || 'local'),
+    host: fd.get('host') ? String(fd.get('host')).trim() : undefined,
+    port: fd.get('port') ? Number(fd.get('port')) : undefined,
+    username: fd.get('username') ? String(fd.get('username')).trim() : undefined,
+    password: fd.get('password') ? String(fd.get('password')) : undefined,
+    db: fd.get('db') !== null ? Number(fd.get('db')) : 0,
+    tls: fd.get('tls') === 'on',
+    readOnly: fd.get('readOnly') === 'on',
+    restUrl: fd.get('restUrl') ? String(fd.get('restUrl')).trim() : undefined,
+    restToken: fd.get('restToken') ? String(fd.get('restToken')).trim() : undefined,
+    accountId: fd.get('accountId') ? String(fd.get('accountId')).trim() : undefined,
+    namespaceId: fd.get('namespaceId') ? String(fd.get('namespaceId')).trim() : undefined,
+    apiToken: fd.get('apiToken') ? String(fd.get('apiToken')).trim() : undefined,
+    createdAt: existing?.createdAt || new Date().toISOString()
+  };
+}
+
 function escapeHtml(str) {
   return String(str ?? '')
     .replace(/&/g, '&amp;')
@@ -1353,6 +1670,29 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 }
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && ui.modal) {
+    ui.modal = null;
+    ui.testConnStatus = '';
+    render();
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && ui.tab === 'explorer' && ui.activeDetail) {
+    e.preventDefault();
+    saveActiveKey();
+    return;
+  }
+  if (
+    e.key === '/' &&
+    ui.tab === 'explorer' &&
+    !ui.modal &&
+    !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName || '')
+  ) {
+    e.preventDefault();
+    document.getElementById('pattern-input')?.focus();
+  }
+});
 
 async function init() {
   state = await loadState();
