@@ -1,0 +1,16 @@
+{
+  "name": "@cachewala/bridge",
+  "version": "0.1.0",
+  "description": "Lightweight zero-dependency local bridge allowing CacheWala Chrome Extension to connect to Redis, AWS ElastiCache, Valkey, DragonflyDB, and Memcached.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": {
+    "cachewala-bridge": "./src/cli.js"
+  },
+  "main": "./src/server.js",
+  "scripts": {
+    "start": "node ./src/cli.js",
+    "test": "node --test test/*.test.js",
+    "build": "node -e \"console.log('@cachewala/bridge ready')\""
+  }
+}
